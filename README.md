@@ -79,7 +79,7 @@ Requires **macOS 27 or later**.
 
 | | Setup |
 |---|---|
-| **API keys** | Claude, OpenAI, Gemini, OpenRouter, and OpenCode Go run natively with your key in **Settings › AI** |
+| **API keys** | Claude, OpenAI, Gemini, OpenRouter, AI/ML API, and OpenCode Go run natively with your key in **Settings › AI** |
 | **Account sign-in** | Claude account requires **Node.js 18.14+**; Codex, Antigravity, and OpenCode sign-ins use their locally installed CLIs |
 | **Local models** | Any OpenAI-compatible server (Ollama, oMLX, LM Studio): start the server, choose its preset or enter its address in **Settings › AI › Local Models**, and click **Connect** |
 
@@ -186,7 +186,7 @@ Open any of the **13 bundled `.tango` examples** from the Welcome window or **Fi
 
 ## Design Alongside Agents
 
-Work directly with the built-in assistant—powered by **Claude**, **OpenAI**, **Gemini**, **OpenRouter**, **OpenCode Go**, or **local models**—or connect your external coding agent over MCP.
+Work directly with the built-in assistant—powered by **Claude**, **OpenAI**, **Gemini**, **OpenRouter**, **AI/ML API**, **OpenCode Go**, or **local models**—or connect your external coding agent over MCP.
 
 <div align="center">
   <picture>

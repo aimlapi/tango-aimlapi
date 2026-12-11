@@ -167,8 +167,8 @@ struct GeneralSettingsPane: View {
 
 // MARK: - AI
 
-/// Who can answer, one section each: Claude, OpenAI, Gemini, OpenCode Go, OpenRouter, and a
-/// server for local models. Each says what uses it and whether it is ready. Claude, OpenAI,
+/// Who can answer, one section each: Claude, OpenAI, Gemini, OpenCode Go, OpenRouter, AI/ML
+/// API, and a server for local models. Each says what uses it and whether it is ready. Claude, OpenAI,
 /// Gemini and OpenCode Go can also answer through an agent program signed in on this Mac,
 /// which the pane warns is for development on one's own Mac only.
 struct AISettingsPane: View {
@@ -284,6 +284,16 @@ struct AISettingsPane: View {
                 )
             }
             OpenRouterSection(keys: keys)
+            Section {
+                APIKeyRow(keys: keys, account: AssistantProvider.aimlAPI.keyAccount)
+            } header: {
+                ProviderHeader("AI/ML API", status: status(of: .aimlAPI))
+            } footer: {
+                ProviderFooter(
+                    "Used by the agent. One key reaches models from many makers; the agent's menu offers chat models that call tools and see pictures.",
+                    provider: .aimlAPI
+                )
+            }
             LocalModelsSection(keys: keys)
             Section {
                 APIKeyRow(keys: keys, account: AIKeys.unsplash, prompt: "Paste access key")

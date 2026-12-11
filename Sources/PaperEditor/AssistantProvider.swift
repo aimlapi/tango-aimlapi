@@ -18,6 +18,9 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
     /// One key for models from many makers, at openrouter.ai. The person chooses which of
     /// its hundreds the menu offers (`ModelPickerView`).
     case openRouter
+    /// One key for models from many makers, at aimlapi.com. The menu offers the chat models
+    /// in `AIMLAPICatalog`.
+    case aimlAPI
     /// A server on this Mac or this network that speaks OpenAI's API: oMLX, Ollama, LM Studio.
     case local
 
@@ -29,6 +32,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: "OpenAI"
         case .gemini: "Gemini"
         case .openRouter: "OpenRouter"
+        case .aimlAPI: "AI/ML API"
         case .local: "Local"
         case .openCode: "OpenCode Go"
         }
@@ -42,6 +46,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: AIProvider.openAI.rawValue
         case .gemini: AIKeys.gemini
         case .openRouter: AIKeys.openRouter
+        case .aimlAPI: AIKeys.aimlAPI
         case .local: AIKeys.local
         case .openCode: AIKeys.openCode
         }
@@ -59,7 +64,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: "Codex"
         case .gemini: "Antigravity"
         case .openCode: "OpenCode"
-        case .openRouter, .local: nil
+        case .openRouter, .aimlAPI, .local: nil
         }
     }
 
@@ -70,7 +75,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: "ChatGPT Account"
         case .gemini: "Google Account"
         case .openCode: "OpenCode Account"
-        case .openRouter, .local: nil
+        case .openRouter, .aimlAPI, .local: nil
         }
     }
 
@@ -81,6 +86,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: AIKeys.consoleURL(for: .openAI)
         case .gemini: URL(string: "https://aistudio.google.com/apikey")
         case .openRouter: URL(string: "https://openrouter.ai/settings/keys")
+        case .aimlAPI: URL(string: "https://aimlapi.com/app/keys")
         // Go's page in the OpenCode console, where it is subscribed to and its keys made.
         case .openCode: URL(string: "https://opencode.ai/console/go")
         case .local: nil
@@ -95,7 +101,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .claude: .anthropic
         case .openAI: .responses
-        case .gemini, .openRouter, .local, .openCode: .completions
+        case .gemini, .openRouter, .aimlAPI, .local, .openCode: .completions
         }
     }
 
@@ -110,6 +116,7 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
         case .openAI: URL(string: "https://api.openai.com/v1")
         case .gemini: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")
         case .openRouter: ModelCatalog.openRouterURL
+        case .aimlAPI: AIMLAPICatalog.url
         case .local: AssistantSettings.localURL(defaults)
         case .openCode: URL(string: "https://opencode.ai/inference/go/openai/v1")
         }
@@ -192,10 +199,10 @@ public enum AssistantProvider: String, CaseIterable, Identifiable, Sendable {
             let transport = ChatTransport(GoCatalog.config(model: model.rawValue, key: keyFor(), defaults: defaults), problem: problem)
             transport.currentKey = keyFor
             return transport
-        case .openAI, .gemini, .openRouter, .local:
+        case .openAI, .gemini, .openRouter, .aimlAPI, .local:
             var problem: String?
             if provider != .local, key == nil {
-                problem = "Add \(provider == .openAI ? "an" : "a") \(provider.name) API key in Settings (Command-comma), then send your message again."
+                problem = "Add \(provider == .openAI || provider == .aimlAPI ? "an" : "a") \(provider.name) API key in Settings (Command-comma), then send your message again."
             }
             let base = provider.baseURL(defaults: defaults)
             if base == nil { problem = "The local server's address in Settings (Command-comma) is not one that can be reached." }
@@ -330,7 +337,7 @@ enum AssistantSettings {
         case .openAI: defaults.bool(forKey: openAIUsesAccountKey)
         case .gemini: defaults.bool(forKey: geminiUsesAccountKey)
         case .openCode: !openCodeUsesKey(defaults)
-        case .openRouter, .local: false
+        case .openRouter, .aimlAPI, .local: false
         }
     }
 
@@ -434,7 +441,7 @@ enum AssistantSettings {
                 ? accountModels(.openCode, defaults)
                 : GoCatalog.models(defaults).map(\.id)
             if listed.isEmpty { return model }
-        case .openRouter, .local:
+        case .openRouter, .aimlAPI, .local:
             break
         }
         let offered = AssistantSession.Model.models(for: model.provider, defaults: defaults)
@@ -507,6 +514,7 @@ extension AssistantSession {
         public static let openAI: [Model] = AIRequest.openAITextModels.map { Model(.openAI, $0) }
         public static let gemini: [Model] = ["gemini-4-argon", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
             .map { Model(.gemini, $0) }
+        public static let aimlAPI: [Model] = AIMLAPICatalog.models.map { Model(.aimlAPI, $0.id) }
 
         /// What the menu lists for a provider. A local server's are the ones it last listed.
         static func models(for provider: AssistantProvider, defaults: UserDefaults = .standard) -> [Model] {
@@ -520,6 +528,8 @@ extension AssistantSession {
                 return provider == .openAI ? openAI : gemini
             case .openRouter:
                 return AssistantSettings.openRouterModels(defaults).map { Model(.openRouter, $0.id) }
+            case .aimlAPI:
+                return aimlAPI
             case .local:
                 return models(listed: AssistantSettings.shownLocalModels(defaults))
             case .openCode:
@@ -546,6 +556,10 @@ extension AssistantSession {
             if provider == .openRouter {
                 return AssistantSettings.openRouterModel(rawValue)?.name ?? CatalogModel.shortName(of: rawValue)
             }
+            // AI/ML API's carry their maker too; its built-in list names them.
+            if provider == .aimlAPI {
+                return AIMLAPICatalog.model(rawValue)?.name ?? CatalogModel.shortName(of: rawValue)
+            }
             // Go's ids are its own (`kimi-k3`); its catalog names them.
             if provider == .openCode {
                 return GoCatalog.models().first { $0.id == rawValue }?.name ?? rawValue
@@ -555,8 +569,8 @@ extension AssistantSession {
         }
 
         /// A model as the command line names it: `fable`, `opus`, `sonnet` or `haiku` for
-        /// Claude's, and `openai:<id>`, `gemini:<id>`, `openrouter:<id>`, `opencode:<id>` or
-        /// `local:<id>` for anyone else's.
+        /// Claude's, and `openai:<id>`, `gemini:<id>`, `openrouter:<id>`, `aimlapi:<id>`,
+        /// `opencode:<id>` or `local:<id>` for anyone else's.
         public init?(named name: String) {
             if let colon = name.firstIndex(of: ":") {
                 let id = String(name[name.index(after: colon)...])
@@ -568,6 +582,7 @@ extension AssistantSession {
                 case "openai": self = Model(.openAI, id)
                 case "gemini", "google": self = Model(.gemini, id)
                 case "openrouter": self = Model(.openRouter, id)
+                case "aimlapi": self = Model(.aimlAPI, id)
                 case "local": self = Model(.local, id)
                 case "opencode", "opencode-go": self = Model(.openCode, id)
                 default: return nil

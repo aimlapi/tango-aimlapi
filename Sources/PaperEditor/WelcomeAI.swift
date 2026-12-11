@@ -21,7 +21,7 @@ struct WelcomeAIStatus: Equatable {
         switch provider {
         case .claude: AssistantSession.Model.allCases
         // On an account, what its program listed once it has (`Model.models(for:)`).
-        case .openAI, .gemini, .openCode: AssistantSession.Model.models(for: provider)
+        case .openAI, .gemini, .openCode, .aimlAPI: AssistantSession.Model.models(for: provider)
         case .openRouter: openRouterModels.map { AssistantSession.Model(.openRouter, $0) }
         case .local: AssistantSession.Model.models(listed: localModels)
         }
@@ -51,6 +51,7 @@ struct WelcomeAIStatus: Equatable {
             }
         }
         if hasKey(AssistantProvider.openRouter.keyAccount), !openRouterModels.isEmpty { ready.append(.openRouter) }
+        if hasKey(AssistantProvider.aimlAPI.keyAccount) { ready.append(.aimlAPI) }
         if !localModels.isEmpty { ready.append(.local) }
 
         let chosen: AssistantSession.Model
@@ -64,7 +65,7 @@ struct WelcomeAIStatus: Equatable {
         } else if let first = ready.first {
             switch first {
             case .claude: chosen = .opus
-            case .openAI, .gemini, .openCode: chosen = AssistantSession.Model.models(for: first, defaults: defaults).first ?? rememberedModel
+            case .openAI, .gemini, .openCode, .aimlAPI: chosen = AssistantSession.Model.models(for: first, defaults: defaults).first ?? rememberedModel
             case .openRouter: chosen = openRouterModels.first.map { AssistantSession.Model(.openRouter, $0) } ?? rememberedModel
             case .local: chosen = localModels.first.map { AssistantSession.Model(.local, $0) } ?? rememberedModel
             }
@@ -85,7 +86,7 @@ struct WelcomeAIStatus: Equatable {
         guard readyProviders.contains(selected.provider) else { return preferredModel }
         switch selected.provider {
         case .claude: return selected
-        case .openAI, .gemini, .openCode: return AssistantSettings.offered(selected, defaults)
+        case .openAI, .gemini, .openCode, .aimlAPI: return AssistantSettings.offered(selected, defaults)
         case .openRouter, .local: return models(for: selected.provider).contains(selected) ? selected : preferredModel
         }
     }

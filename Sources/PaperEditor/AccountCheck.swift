@@ -118,7 +118,7 @@ enum AccountCheck: Equatable, Sendable {
             return await probes.antigravity()
         case .openCode:
             return await probes.openCode()
-        case .openRouter, .local:
+        case .openRouter, .aimlAPI, .local:
             return .unknown(provider, timedOut: false)
         }
     }
